@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Idle Adventure</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;min-height:100vh}
+    .container{max-width:1200px;margin:0 auto;padding:20px}
+    .header{text-align:center;margin-bottom:30px}
+    .header h1{font-size:2.5em;text-shadow:2px 2px 4px rgba(0,0,0,.5);margin-bottom:10px}
+    .stats-bar{background:rgba(0,0,0,.3);border-radius:10px;padding:15px;margin-bottom:20px;display:flex;justify-content:space-between;flex-wrap:wrap}
+    .stat{text-align:center;margin:5px}.stat-label{font-size:.9em;opacity:.8}.stat-value{font-size:1.2em;font-weight:bold}
+    .tabs{display:flex;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+    .tab{background:rgba(255,255,255,.1);border:none;color:#fff;padding:10px 20px;margin:0 5px 5px 0;border-radius:5px;cursor:pointer;transition:.3s}
+    .tab:hover{background:rgba(255,255,255,.2)}.tab.active{background:rgba(255,255,255,.3);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+    .content{background:rgba(0,0,0,.2);border-radius:10px;padding:20px;min-height:400px}
+    .skill-section{display:none}.skill-section.active{display:block}
+    .skill-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+    .skill-info h2{margin-bottom:5px}
+    .xp-bar{background:rgba(0,0,0,.3);border-radius:10px;height:20px;overflow:hidden;margin:10px 0;position:relative}
+    .xp-fill{background:linear-gradient(90deg,#4CAF50,#8BC34A);height:100%;transition:width .3s}
+    .xp-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:.8em;text-shadow:1px 1px 2px rgba(0,0,0,.8)}
+    .activities{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;margin-bottom:20px}
+    .activity{background:rgba(255,255,255,.1);border-radius:8px;padding:15px;border:2px solid transparent;cursor:pointer;transition:.3s}
+    .activity:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3)}
+    .activity.active{border-color:#4CAF50;box-shadow:0 0 15px rgba(76,175,80,.3)}
+    .activity-name{font-weight:bold;margin-bottom:5px}
+    .activity-requirement{font-size:.9em;opacity:.8;margin-bottom:5px}
+    .activity-locked{opacity:.5;cursor:not-allowed}.activity-locked:hover{background:rgba(255,255,255,.1);border-color:transparent}
+    .progress-section{background:rgba(0,0,0,.2);border-radius:8px;padding:15px;margin-bottom:20px}
+    .progress-bar{background:rgba(0,0,0,.3);border-radius:10px;height:25px;overflow:hidden;position:relative;margin:10px 0}
+    .progress-fill{background:linear-gradient(90deg,#FF9800,#FFC107);height:100%;transition:width .1s}
+    .progress-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:bold;text-shadow:1px 1px 2px rgba(0,0,0,.8)}
+    .inventory{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+    .item{background:rgba(255,255,255,.1);border-radius:8px;padding:10px;text-align:center}
+    .item-name{font-weight:bold;margin-bottom:5px}.item-count{font-size:1.2em;color:#4CAF50}
+    .combat-section{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+    .combat-entity{background:rgba(255,255,255,.1);border-radius:8px;padding:15px;text-align:center}
+    .health-bar{background:rgba(0,0,0,.3);border-radius:10px;height:20px;overflow:hidden;position:relative;margin:10px 0}
+    .health-fill{background:linear-gradient(90deg,#f44336,#ff9800);height:100%;transition:width .3s}
+    .health-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:.9em;font-weight:bold;text-shadow:1px 1px 2px rgba(0,0,0,.8)}
+    .start-stop-btn{background:linear-gradient(135deg,#4CAF50,#45a049);border:none;color:#fff;padding:12px 24px;font-size:16px;border-radius:8px;cursor:pointer;transition:.3s;margin:10px}
+    .start-stop-btn:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(76,175,80,.4)}.start-stop-btn.stop{background:linear-gradient(135deg,#f44336,#d32f2f)}
+    @media (max-width:768px){.combat-section{grid-template-columns:1fr}.stats-bar{flex-direction:column}.skill-header{flex-direction:column;text-align:center}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header"><h1>🌟 Idle Adventure 🌟</h1></div>
+
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-label">Combat Level</div><div class="stat-value" id="combatLevel">1</div></div>
+      <div class="stat"><div class="stat-label">Total Level</div><div class="stat-value" id="totalLevel">3</div></div>
+      <div class="stat"><div class="stat-label">Gold</div><div class="stat-value" id="goldAmount">0</div></div>
+      <div class="stat"><div class="stat-label">Health</div><div class="stat-value" id="currentHealth">100</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab(this,'woodcutting')">🪓 Woodcutting</button>
+      <button class="tab" onclick="showTab(this,'fishing')">🎣 Fishing</button>
+      <button class="tab" onclick="showTab(this,'mining')">⛏️ Mining</button>
+      <button class="tab" onclick="showTab(this,'combat')">⚔️ Combat</button>
+      <button class="tab" onclick="showTab(this,'inventory')">🎒 Inventory</button>
+    </div>
+
+    <div class="content">
+      <!-- Woodcutting -->
+      <div class="skill-section active" id="woodcutting">
+        <div class="skill-header">
+          <div class="skill-info">
+            <h2>🪓 Woodcutting</h2>
+            <div>Level: <span id="woodcuttingLevel">1</span></div>
+            <div class="xp-bar">
+              <div class="xp-fill" id="woodcuttingXpFill" style="width:0%"></div>
+              <div class="xp-text" id="woodcuttingXpText">0 / 100 XP</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-section" id="woodcuttingProgress" style="display:none;">
+          <h3>Cutting: <span id="currentTree">-</span></h3>
+          <div class="progress-bar">
+            <div class="progress-fill" id="woodcuttingProgressFill"></div>
+            <div class="progress-text" id="woodcuttingProgressText">Ready</div>
+          </div>
+          <button class="start-stop-btn stop" onclick="stopWoodcutting()">Stop Cutting</button>
+        </div>
+
+        <div class="activities">
+          <div class="activity" onclick="startWoodcutting('tree')">
+            <div class="activity-name">🌳 Normal Tree</div>
+            <div class="activity-requirement">Level 1 Required</div>
+            <div>XP: 5 | Time: 3s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','oak',5)">
+            <div class="activity-name">🌲 Oak Tree</div><div class="activity-requirement">Level 5 Required</div><div>XP: 7 | Time: 4s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','birch',10)">
+            <div class="activity-name">🌿 Birch Tree</div><div class="activity-requirement">Level 10 Required</div><div>XP: 10 | Time: 5s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','willow',15)">
+            <div class="activity-name">🌾 Willow Tree</div><div class="activity-requirement">Level 15 Required</div><div>XP: 13 | Time: 4.5s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','maple',20)">
+            <div class="activity-name">🍁 Maple Tree</div><div class="activity-requirement">Level 20 Required</div><div>XP: 17 | Time: 6s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','teak',25)">
+            <div class="activity-name">🪵 Teak Tree</div><div class="activity-requirement">Level 25 Required</div><div>XP: 25 | Time: 7s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','mahogany',30)">
+            <div class="activity-name">🌰 Mahogany Tree</div><div class="activity-requirement">Level 30 Required</div><div>XP: 35 | Time: 8s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','pine',32)">
+            <div class="activity-name">🌲 Pine Tree</div><div class="activity-requirement">Level 32 Required</div><div>XP: 22 | Time: 6.5s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','yew',40)">
+            <div class="activity-name">🌲 Yew Tree</div><div class="activity-requirement">Level 40 Required</div><div>XP: 55 | Time: 12s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','spruce',45)">
+            <div class="activity-name">🌲 Spruce Tree</div><div class="activity-requirement">Level 45 Required</div><div>XP: 45 | Time: 10s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','magic',50)">
+            <div class="activity-name">✨ Magic Tree</div><div class="activity-requirement">Level 50 Required</div><div>XP: 85 | Time: 15s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','redwood',60)">
+            <div class="activity-name">🌳 Redwood Tree</div><div class="activity-requirement">Level 60 Required</div><div>XP: 125 | Time: 18s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','elder',75)">
+            <div class="activity-name">🌳 Elder Tree</div><div class="activity-requirement">Level 75 Required</div><div>XP: 200 | Time: 25s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','ancient',85)">
+            <div class="activity-name">🏺 Ancient Tree</div><div class="activity-requirement">Level 85 Required</div><div>XP: 350 | Time: 30s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('woodcutting','dragon',95)">
+            <div class="activity-name">🐉 Dragon Tree</div><div class="activity-requirement">Level 95 Required</div><div>XP: 500 | Time: 40s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fishing -->
+      <div class="skill-section" id="fishing">
+        <div class="skill-header">
+          <div class="skill-info">
+            <h2>🎣 Fishing</h2>
+            <div>Level: <span id="fishingLevel">1</span></div>
+            <div class="xp-bar">
+              <div class="xp-fill" id="fishingXpFill" style="width:0%"></div>
+              <div class="xp-text" id="fishingXpText">0 / 100 XP</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-section" id="fishingProgress" style="display:none;">
+          <h3>Fishing: <span id="currentFish">-</span></h3>
+          <div class="progress-bar">
+            <div class="progress-fill" id="fishingProgressFill"></div>
+            <div class="progress-text" id="fishingProgressText">Ready</div>
+          </div>
+          <button class="start-stop-btn stop" onclick="stopFishing()">Stop Fishing</button>
+        </div>
+
+        <div class="activities">
+          <div class="activity" onclick="startFishing('shrimp')">
+            <div class="activity-name">🦐 Raw Shrimp</div><div class="activity-requirement">Level 1 Required</div><div>XP: 5 | Time: 4s</div>
+          </div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','sardine',3)"><div class="activity-name">🐟 Raw Sardines</div><div class="activity-requirement">Level 3 Required</div><div>XP: 6 | Time: 3.5s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','herring',8)"><div class="activity-name">🐠 Raw Herring</div><div class="activity-requirement">Level 8 Required</div><div>XP: 8 | Time: 4.5s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','anchovies',12)"><div class="activity-name">🐟 Raw Anchovies</div><div class="activity-requirement">Level 12 Required</div><div>XP: 10 | Time: 5s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','trout',18)"><div class="activity-name">🐟 Raw Trout</div><div class="activity-requirement">Level 18 Required</div><div>XP: 15 | Time: 6s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','cod',22)"><div class="activity-name">🐠 Raw Cod</div><div class="activity-requirement">Level 22 Required</div><div>XP: 18 | Time: 7s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','salmon',28)"><div class="activity-name">🍣 Raw Salmon</div><div class="activity-requirement">Level 28 Required</div><div>XP: 25 | Time: 8s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','tuna',35)"><div class="activity-name">🐟 Raw Tuna</div><div class="activity-requirement">Level 35 Required</div><div>XP: 35 | Time: 9s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','lobster',40)"><div class="activity-name">🦞 Raw Lobster</div><div class="activity-requirement">Level 40 Required</div><div>XP: 45 | Time: 10s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','swordfish',45)"><div class="activity-name">⚔️ Raw Swordfish</div><div class="activity-requirement">Level 45 Required</div><div>XP: 55 | Time: 12s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','crab',48)"><div class="activity-name">🦀 Raw Crab</div><div class="activity-requirement">Level 48 Required</div><div>XP: 50 | Time: 11s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','shark',55)"><div class="activity-name">🦈 Raw Shark</div><div class="activity-requirement">Level 55 Required</div><div>XP: 85 | Time: 15s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','manta',65)"><div class="activity-name">🌊 Raw Manta Ray</div><div class="activity-requirement">Level 65 Required</div><div>XP: 125 | Time: 18s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','whale',75)"><div class="activity-name">🐋 Raw Whale</div><div class="activity-requirement">Level 75 Required</div><div>XP: 200 | Time: 25s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','kraken',85)"><div class="activity-name">🐙 Raw Kraken</div><div class="activity-requirement">Level 85 Required</div><div>XP: 350 | Time: 30s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('fishing','leviathan',95)"><div class="activity-name">🐲 Raw Leviathan</div><div class="activity-requirement">Level 95 Required</div><div>XP: 500 | Time: 40s</div></div>
+        </div>
+      </div>
+
+      <!-- Mining -->
+      <div class="skill-section" id="mining">
+        <div class="skill-header">
+          <div class="skill-info">
+            <h2>⛏️ Mining</h2>
+            <div>Level: <span id="miningLevel">1</span></div>
+            <div class="xp-bar">
+              <div class="xp-fill" id="miningXpFill" style="width:0%"></div>
+              <div class="xp-text" id="miningXpText">0 / 100 XP</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-section" id="miningProgress" style="display:none;">
+          <h3>Mining: <span id="currentOre">-</span></h3>
+          <div class="progress-bar">
+            <div class="progress-fill" id="miningProgressFill"></div>
+            <div class="progress-text" id="miningProgressText">Ready</div>
+          </div>
+          <button class="start-stop-btn stop" onclick="stopMining()">Stop Mining</button>
+        </div>
+
+        <div class="activities">
+          <div class="activity" onclick="startMining('copper')"><div class="activity-name">🟤 Copper Ore</div><div class="activity-requirement">Level 1 Required</div><div>XP: 5 | Time: 3s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','tin',3)"><div class="activity-name">⚪ Tin Ore</div><div class="activity-requirement">Level 3 Required</div><div>XP: 7 | Time: 3.5s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','iron',8)"><div class="activity-name">🔶 Iron Ore</div><div class="activity-requirement">Level 8 Required</div><div>XP: 10 | Time: 4s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','coal',12)"><div class="activity-name">⚫ Coal</div><div class="activity-requirement">Level 12 Required</div><div>XP: 12 | Time: 4.5s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','silver',15)"><div class="activity-name">⚪ Silver Ore</div><div class="activity-requirement">Level 15 Required</div><div>XP: 15 | Time: 5s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','gold',22)"><div class="activity-name">🟡 Gold Ore</div><div class="activity-requirement">Level 22 Required</div><div>XP: 20 | Time: 6s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','gemstone',28)"><div class="activity-name">💎 Gemstones</div><div class="activity-requirement">Level 28 Required</div><div>XP: 25 | Time: 7s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','mithril',35)"><div class="activity-name">🔵 Mithril Ore</div><div class="activity-requirement">Level 35 Required</div><div>XP: 35 | Time: 8s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','adamant',42)"><div class="activity-name">🟢 Adamant Ore</div><div class="activity-requirement">Level 42 Required</div><div>XP: 45 | Time: 9s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','ruby',48)"><div class="activity-name">🔴 Ruby</div><div class="activity-requirement">Level 48 Required</div><div>XP: 55 | Time: 10s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','runite',55)"><div class="activity-name">🔷 Runite Ore</div><div class="activity-requirement">Level 55 Required</div><div>XP: 70 | Time: 12s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','diamond',62)"><div class="activity-name">💠 Diamond</div><div class="activity-requirement">Level 62 Required</div><div>XP: 90 | Time: 14s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','dragonstone',70)"><div class="activity-name">🐉 Dragonstone</div><div class="activity-requirement">Level 70 Required</div><div>XP: 120 | Time: 16s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','orichalcum',78)"><div class="activity-name">🟠 Orichalcum</div><div class="activity-requirement">Level 78 Required</div><div>XP: 150 | Time: 18s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','obsidian',85)"><div class="activity-name">⚫ Obsidian</div><div class="activity-requirement">Level 85 Required</div><div>XP: 200 | Time: 22s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','starstone',92)"><div class="activity-name">⭐ Starstone</div><div class="activity-requirement">Level 92 Required</div><div>XP: 300 | Time: 25s</div></div>
+          <div class="activity activity-locked" onclick="activityClick('mining','voidcrystal',99)"><div class="activity-name">🌌 Void Crystal</div><div class="activity-requirement">Level 99 Required</div><div>XP: 500 | Time: 30s</div></div>
+        </div>
+      </div>
+
+      <!-- Combat -->
+      <div class="skill-section" id="combat">
+        <div class="skill-header">
+          <div class="skill-info">
+            <h2>⚔️ Combat</h2>
+            <div>Level: <span id="attackLevel">1</span></div>
+            <div class="xp-bar">
+              <div class="xp-fill" id="attackXpFill" style="width:0%"></div>
+              <div class="xp-text" id="attackXpText">0 / 100 XP</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="combat-section">
+          <div class="combat-entity">
+            <h3>🧙‍♂️ Player</h3>
+            <div>Attack: <span id="playerAttack">5</span></div>
+            <div>Defense: <span id="playerDefense">5</span></div>
+            <div class="health-bar">
+              <div class="health-fill" id="playerHealthFill" style="width:100%"></div>
+              <div class="health-text" id="playerHealthText">100 / 100</div>
+            </div>
+          </div>
+
+          <div class="combat-entity">
+            <h3 id="enemyName">🐀 Rat</h3>
+            <div>Attack: <span id="enemyAttack">3</span></div>
+            <div>Defense: <span id="enemyDefense">2</span></div>
+            <div class="health-bar">
+              <div class="health-fill" id="enemyHealthFill" style="width:100%"></div>
+              <div class="health-text" id="enemyHealthText">20 / 20</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:center;">
+          <button class="start-stop-btn" id="combatBtn" onclick="toggleCombat()">Start Combat</button>
+        </div>
+
+        <div class="activities">
+          <div class="activity" onclick="selectEnemy('rat')"><div class="activity-name">🐀 Rat</div><div class="activity-requirement">Level 1 Required</div><div>XP: 5 | HP: 20</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','chicken',3)"><div class="activity-name">🐔 Chicken</div><div class="activity-requirement">Level 3 Required</div><div>XP: 8 | HP: 30</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','cow',6)"><div class="activity-name">🐄 Cow</div><div class="activity-requirement">Level 6 Required</div><div>XP: 12 | HP: 45</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','goblin',10)"><div class="activity-name">👹 Goblin</div><div class="activity-requirement">Level 10 Required</div><div>XP: 18 | HP: 65</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','spider',15)"><div class="activity-name">🕷️ Giant Spider</div><div class="activity-requirement">Level 15 Required</div><div>XP: 25 | HP: 85</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','skeleton',20)"><div class="activity-name">💀 Skeleton</div><div class="activity-requirement">Level 20 Required</div><div>XP: 35 | HP: 110</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','orc',25)"><div class="activity-name">🧌 Orc Warrior</div><div class="activity-requirement">Level 25 Required</div><div>XP: 45 | HP: 140</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','zombie',30)"><div class="activity-name">🧟 Zombie</div><div class="activity-requirement">Level 30 Required</div><div>XP: 60 | HP: 170</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','bandit',35)"><div class="activity-name">🥷 Bandit</div><div class="activity-requirement">Level 35 Required</div><div>XP: 75 | HP: 200</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','knight',40)"><div class="activity-name">⚔️ Dark Knight</div><div class="activity-requirement">Level 40 Required</div><div>XP: 95 | HP: 250</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','troll',45)"><div class="activity-name">👹 Cave Troll</div><div class="activity-requirement">Level 45 Required</div><div>XP: 120 | HP: 300</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','dragon',50)"><div class="activity-name">🐉 Young Dragon</div><div class="activity-requirement">Level 50 Required</div><div>XP: 150 | HP: 400</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','demon',55)"><div class="activity-name">👹 Lesser Demon</div><div class="activity-requirement">Level 55 Required</div><div>XP: 200 | HP: 500</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','giant',60)"><div class="activity-name">👹 Fire Giant</div><div class="activity-requirement">Level 60 Required</div><div>XP: 275 | HP: 650</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','lich',70)"><div class="activity-name">💀 Ancient Lich</div><div class="activity-requirement">Level 70 Required</div><div>XP: 375 | HP: 850</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','behemoth',80)"><div class="activity-name">👹 Behemoth</div><div class="activity-requirement">Level 80 Required</div><div>XP: 500 | HP: 1200</div></div>
+          <div class="activity activity-locked" onclick="activityClick('combat','archdragon',90)"><div class="activity-name">🐲 Ancient Dragon</div><div class="activity-requirement">Level 90 Required</div><div>XP: 750 | HP: 1600</div></div>
+        </div>
+      </div>
+
+      <!-- Inventory -->
+      <div class="skill-section" id="inventory">
+        <h2>🎒 Inventory</h2>
+        <div class="inventory" id="inventoryGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- STATE ----------
+    let gameState = {
+      skills:{
+        woodcutting:{level:1,xp:0,active:false,currentActivity:null},
+        fishing:{level:1,xp:0,active:false,currentActivity:null},
+        mining:{level:1,xp:0,active:false,currentActivity:null},
+        attack:{level:1,xp:0,active:false}
+      },
+      player:{health:100,maxHealth:100,attack:5,defense:5},
+      inventory:{},
+      gold:0,
+      currentActivity:null,
+      currentEnemy:'rat',
+      combatActive:false,
+      enemies:{
+        rat:{name:'🐀 Rat',health:20,maxHealth:20,attack:3,defense:2,xp:5,minLevel:1},
+        chicken:{name:'🐔 Chicken',health:30,maxHealth:30,attack:5,defense:3,xp:8,minLevel:3},
+        cow:{name:'🐄 Cow',health:45,maxHealth:45,attack:8,defense:5,xp:12,minLevel:6},
+        goblin:{name:'👹 Goblin',health:65,maxHealth:65,attack:12,defense:8,xp:18,minLevel:10},
+        spider:{name:'🕷️ Giant Spider',health:85,maxHealth:85,attack:15,defense:10,xp:25,minLevel:15},
+        skeleton:{name:'💀 Skeleton',health:110,maxHealth:110,attack:18,defense:12,xp:35,minLevel:20},
+        orc:{name:'🧌 Orc Warrior',health:140,maxHealth:140,attack:22,defense:15,xp:45,minLevel:25},
+        zombie:{name:'🧟 Zombie',health:170,maxHealth:170,attack:25,defense:18,xp:60,minLevel:30},
+        bandit:{name:'🥷 Bandit',health:200,maxHealth:200,attack:30,defense:20,xp:75,minLevel:35},
+        knight:{name:'⚔️ Dark Knight',health:250,maxHealth:250,attack:35,defense:25,xp:95,minLevel:40},
+        troll:{name:'👹 Cave Troll',health:300,maxHealth:300,attack:40,defense:30,xp:120,minLevel:45},
+        dragon:{name:'🐉 Young Dragon',health:400,maxHealth:400,attack:50,defense:35,xp:150,minLevel:50},
+        demon:{name:'👹 Lesser Demon',health:500,maxHealth:500,attack:60,defense:40,xp:200,minLevel:55},
+        giant:{name:'👹 Fire Giant',health:650,maxHealth:650,attack:75,defense:50,xp:275,minLevel:60},
+        lich:{name:'💀 Ancient Lich',health:850,maxHealth:850,attack:90,defense:65,xp:375,minLevel:70},
+        behemoth:{name:'👹 Behemoth',health:1200,maxHealth:1200,attack:110,defense:80,xp:500,minLevel:80},
+        archdragon:{name:'🐲 Ancient Dragon',health:1600,maxHealth:1600,attack:135,defense:100,xp:750,minLevel:90}
+      }
+    };
+
+    const activities={
+      woodcutting:{
+        tree:{name:'🌳 Normal Tree',time:3000,xp:5,item:'logs',minLevel:1},
+        oak:{name:'🌲 Oak Tree',time:4000,xp:7,item:'oak_logs',minLevel:5},
+        birch:{name:'🌿 Birch Tree',time:5000,xp:10,item:'birch_logs',minLevel:10},
+        willow:{name:'🌾 Willow Tree',time:4500,xp:13,item:'willow_logs',minLevel:15},
+        maple:{name:'🍁 Maple Tree',time:6000,xp:17,item:'maple_logs',minLevel:20},
+        teak:{name:'🪵 Teak Tree',time:7000,xp:25,item:'teak_logs',minLevel:25},
+        mahogany:{name:'🌰 Mahogany Tree',time:8000,xp:35,item:'mahogany_logs',minLevel:30},
+        pine:{name:'🌲 Pine Tree',time:6500,xp:22,item:'pine_logs',minLevel:32},
+        yew:{name:'🌲 Yew Tree',time:12000,xp:55,item:'yew_logs',minLevel:40},
+        spruce:{name:'🌲 Spruce Tree',time:10000,xp:45,item:'spruce_logs',minLevel:45},
+        magic:{name:'✨ Magic Tree',time:15000,xp:85,item:'magic_logs',minLevel:50},
+        redwood:{name:'🌳 Redwood Tree',time:18000,xp:125,item:'redwood_logs',minLevel:60},
+        elder:{name:'🌳 Elder Tree',time:25000,xp:200,item:'elder_logs',minLevel:75},
+        ancient:{name:'🏺 Ancient Tree',time:30000,xp:350,item:'ancient_logs',minLevel:85},
+        dragon:{name:'🐉 Dragon Tree',time:40000,xp:500,item:'dragon_logs',minLevel:95}
+      },
+      fishing:{
+        shrimp:{name:'🦐 Raw Shrimp',time:4000,xp:5,item:'shrimp',minLevel:1},
+        sardine:{name:'🐟 Raw Sardines',time:3500,xp:6,item:'sardine',minLevel:3},
+        herring:{name:'🐠 Raw Herring',time:4500,xp:8,item:'herring',minLevel:8},
+        anchovies:{name:'🐟 Raw Anchovies',time:5000,xp:10,item:'anchovies',minLevel:12},
+        trout:{name:'🐟 Raw Trout',time:6000,xp:15,item:'trout',minLevel:18},
+        cod:{name:'🐠 Raw Cod',time:7000,xp:18,item:'cod',minLevel:22},
+        salmon:{name:'🍣 Raw Salmon',time:8000,xp:25,item:'salmon',minLevel:28},
+        tuna:{name:'🐟 Raw Tuna',time:9000,xp:35,item:'tuna',minLevel:35},
+        lobster:{name:'🦞 Raw Lobster',time:10000,xp:45,item:'lobster',minLevel:40},
+        swordfish:{name:'⚔️ Raw Swordfish',time:12000,xp:55,item:'swordfish',minLevel:45},
+        crab:{name:'🦀 Raw Crab',time:11000,xp:50,item:'crab',minLevel:48},
+        shark:{name:'🦈 Raw Shark',time:15000,xp:85,item:'shark',minLevel:55},
+        manta:{name:'🌊 Raw Manta Ray',time:18000,xp:125,item:'manta',minLevel:65},
+        whale:{name:'🐋 Raw Whale',time:25000,xp:200,item:'whale',minLevel:75},
+        kraken:{name:'🐙 Raw Kraken',time:30000,xp:350,item:'kraken',minLevel:85},
+        leviathan:{name:'🐲 Raw Leviathan',time:40000,xp:500,item:'leviathan',minLevel:95}
+      },
+      mining:{
+        copper:{name:'🟤 Copper Ore',time:3000,xp:5,item:'copper_ore',minLevel:1},
+        tin:{name:'⚪ Tin Ore',time:3500,xp:7,item:'tin_ore',minLevel:3},
+        iron:{name:'🔶 Iron Ore',time:4000,xp:10,item:'iron_ore',minLevel:8},
+        coal:{name:'⚫ Coal',time:4500,xp:12,item:'coal',minLevel:12},
+        silver:{name:'⚪ Silver Ore',time:5000,xp:15,item:'silver_ore',minLevel:15},
+        gold:{name:'🟡 Gold Ore',time:6000,xp:20,item:'gold_ore',minLevel:22},
+        gemstone:{name:'💎 Gemstones',time:7000,xp:25,item:'gemstone',minLevel:28},
+        mithril:{name:'🔵 Mithril Ore',time:8000,xp:35,item:'mithril_ore',minLevel:35},
+        adamant:{name:'🟢 Adamant Ore',time:9000,xp:45,item:'adamant_ore',minLevel:42},
+        ruby:{name:'🔴 Ruby',time:10000,xp:55,item:'ruby',minLevel:48},
+        runite:{name:'🔷 Runite Ore',time:12000,xp:70,item:'runite_ore',minLevel:55},
+        diamond:{name:'💠 Diamond',time:14000,xp:90,item:'diamond',minLevel:62},
+        dragonstone:{name:'🐉 Dragonstone',time:16000,xp:120,item:'dragonstone',minLevel:70},
+        orichalcum:{name:'🟠 Orichalcum',time:18000,xp:150,item:'orichalcum',minLevel:78},
+        obsidian:{name:'⚫ Obsidian',time:22000,xp:200,item:'obsidian',minLevel:85},
+        starstone:{name:'⭐ Starstone',time:25000,xp:300,item:'starstone',minLevel:92},
+        voidcrystal:{name:'🌌 Void Crystal',time:30000,xp:500,item:'voidcrystal',minLevel:99}
+      }
+    };
+
+    // ---------- UTIL ----------
+    const SAVE_KEY='idle_adventure_v1';
+    const fmt=n=>(n||0).toLocaleString();
+
+    function getXpForLevel(level){ if(level<=1) return 0; return Math.floor((level-1)+300*Math.pow(2,(level-1)/7))/4; }
+    function getLevelFromXp(xp){ if(xp<83) return 1; let level=1; while(level<=99){const next=getXpForLevel(level+1); if(xp<next) break; level++;} return Math.min(level,99); }
+
+    // helper: extrai a key correta do onclick (funciona para startXxx('key') e activityClick('skill','key',lvl))
+    function parseActivityKeyFromOnclick(on){
+      if(!on) return null;
+      if(on.includes('activityClick')){
+        const m = on.match(/'[^']*','([^']+)'/); // apanha a 2.ª string
+        return m ? m[1] : null;
+      }else{
+        const m = on.match(/'(.*?)'/);          // apanha a 1.ª string
+        return m ? m[1] : null;
+      }
+    }
+
+    // ---------- UI helpers ----------
+    function showTab(btn,tabName){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      if(btn) btn.classList.add('active');
+      document.querySelectorAll('.skill-section').forEach(s=>s.classList.remove('active'));
+      document.getElementById(tabName).classList.add('active');
+      if(tabName==='inventory') updateInventory();
+    }
+
+    function updateSkillDisplay(skill){
+      const s=gameState.skills[skill];
+      const level=getLevelFromXp(s.xp); s.level=level;
+      const cur=s.xp, curLvXp=getXpForLevel(level), nextLvXp=getXpForLevel(level+1);
+      const xpIn=cur-curLvXp, xpNeed=nextLvXp-curLvXp;
+      const pct= level>=99?100: (xpIn/xpNeed)*100;
+      document.getElementById(`${skill}Level`).textContent=level;
+      document.getElementById(`${skill}XpFill`).style.width=pct+'%';
+      document.getElementById(`${skill}XpText`).textContent = level>=99 ? `${cur.toLocaleString()} XP (MAX)` : `${cur.toLocaleString()} / ${nextLvXp.toLocaleString()} XP`;
+      updateUnlocks(); updateStats();
+    }
+
+    function updateStats(){
+      const total=gameState.skills.woodcutting.level+gameState.skills.fishing.level+gameState.skills.mining.level+gameState.skills.attack.level;
+      const combat=gameState.skills.attack.level;
+      document.getElementById('totalLevel').textContent=total;
+      document.getElementById('combatLevel').textContent=combat;
+      document.getElementById('goldAmount').textContent=fmt(gameState.gold);
+      document.getElementById('currentHealth').textContent=gameState.player.health;
+      gameState.player.attack=5+gameState.skills.attack.level;
+      gameState.player.defense=5+Math.floor(gameState.skills.attack.level/2);
+      gameState.player.maxHealth=100+(gameState.skills.attack.level*5);
+      const a=document.getElementById('playerAttack'), d=document.getElementById('playerDefense');
+      if(a) a.textContent=gameState.player.attack; if(d) d.textContent=gameState.player.defense;
+    }
+
+    function updateActivityUnlock(skillType, skillActivities, currentLevel){
+      const section=document.getElementById(skillType); if(!section) return;
+      const els=section.querySelectorAll('.activity');
+      els.forEach(el=>{
+        const on=el.getAttribute('onclick')||'';
+        const key=parseActivityKeyFromOnclick(on);
+        const cfg=key?skillActivities[key]:null;
+        if(!cfg){ // itens como o "primeiro" que chamam startXxx('tree') ainda passam por aqui; se não houver cfg, não mexemos
+          return;
+        }
+        if(currentLevel >= (cfg.minLevel||1)) el.classList.remove('activity-locked');
+        else el.classList.add('activity-locked');
+      });
+    }
+
+    function updateEnemyUnlocks(combatLevel){
+      const section=document.getElementById('combat'); if(!section) return;
+      const els=section.querySelectorAll('.activity');
+      els.forEach(el=>{
+        const on=el.getAttribute('onclick')||'';
+        const key=parseActivityKeyFromOnclick(on); // agora apanha 'chicken', 'cow', etc.
+        const enemy=key?gameState.enemies[key]:null;
+        if(!enemy){ return; }
+        if(combatLevel >= (enemy.minLevel||1)) el.classList.remove('activity-locked');
+        else el.classList.add('activity-locked');
+      });
+    }
+
+    function updateUnlocks(){
+      updateActivityUnlock('woodcutting',activities.woodcutting,gameState.skills.woodcutting.level);
+      updateActivityUnlock('fishing',activities.fishing,gameState.skills.fishing.level);
+      updateActivityUnlock('mining',activities.mining,gameState.skills.mining.level);
+      updateEnemyUnlocks(gameState.skills.attack.level);
+    }
+
+    function updateInventory(){
+      const grid=document.getElementById('inventoryGrid'); grid.innerHTML='';
+      for(const [item,count] of Object.entries(gameState.inventory)){
+        if(count>0){
+          const names={
+            logs:'🪵 Logs', oak_logs:'🌰 Oak Logs', birch_logs:'🌿 Birch Logs', willow_logs:'🍃 Willow Logs',
+            maple_logs:'🍁 Maple Logs', teak_logs:'🪵 Teak Logs', mahogany_logs:'🌰 Mahogany Logs',
+            pine_logs:'🌲 Pine Logs', yew_logs:'🌲 Yew Logs', spruce_logs:'🌲 Spruce Logs',
+            magic_logs:'✨ Magic Logs', redwood_logs:'🌳 Redwood Logs', elder_logs:'🌳 Elder Logs',
+            ancient_logs:'🏺 Ancient Logs', dragon_logs:'🐉 Dragon Logs',
+            shrimp:'🦐 Raw Shrimp', sardine:'🐟 Raw Sardines', herring:'🐠 Raw Herring', anchovies:'🐟 Raw Anchovies',
+            trout:'🐟 Raw Trout', cod:'🐠 Raw Cod', salmon:'🍣 Raw Salmon', tuna:'🐟 Raw Tuna', lobster:'🦞 Raw Lobster',
+            swordfish:'⚔️ Raw Swordfish', crab:'🦀 Raw Crab', shark:'🦈 Raw Shark', manta:'🌊 Raw Manta Ray',
+            whale:'🐋 Raw Whale', kraken:'🐙 Raw Kraken', leviathan:'🐲 Raw Leviathan',
+            copper_ore:'🟤 Copper Ore', tin_ore:'⚪ Tin Ore', iron_ore:'🔶 Iron Ore', coal:'⚫ Coal',
+            silver_ore:'⚪ Silver Ore', gold_ore:'🟡 Gold Ore', gemstone:'💎 Gemstones', mithril_ore:'🔵 Mithril Ore',
+            adamant_ore:'🟢 Adamant Ore', ruby:'🔴 Ruby', runite_ore:'🔷 Runite Ore', diamond:'💠 Diamond',
+            dragonstone:'🐉 Dragonstone', orichalcum:'🟠 Orichalcum', obsidian:'⚫ Obsidian', starstone:'⭐ Starstone', voidcrystal:'🌌 Void Crystal'
+          };
+          const div=document.createElement('div'); div.className='item';
+          div.innerHTML=`<div class="item-name">${names[item]||item}</div><div class="item-count">${fmt(count)}</div>`;
+          grid.appendChild(div);
+        }
+      }
+    }
+
+    // ---------- Progress engine ----------
+    let progressInterval=null, combatInterval=null, progressStartTime=0, progressDuration=0;
+
+    function startProgress(activity, cb){
+      progressStartTime=Date.now(); progressDuration=activity.time;
+      clearInterval(progressInterval);
+      progressInterval=setInterval(()=>{
+        const elapsed=Date.now()-progressStartTime;
+        const p=Math.min((elapsed/progressDuration)*100,100);
+        const s=gameState.currentActivity;
+        document.getElementById(`${s}ProgressFill`).style.width=p+'%';
+        document.getElementById(`${s}ProgressText`).textContent=(p===100?'Complete!':`${Math.floor(p)}%`);
+        if(p>=100){ clearInterval(progressInterval); cb(); }
+      },50);
+    }
+
+    function setActiveActivity(skillType, activityType){
+      clearActiveActivities();
+      const sec=document.getElementById(skillType); if(!sec) return;
+      sec.querySelectorAll('.activity').forEach(el=>{
+        const on=el.getAttribute('onclick')||'';
+        if(on.includes(`'${activityType}'`)) el.classList.add('active');
+      });
+    }
+    function clearActiveActivities(){ document.querySelectorAll('.activity.active').forEach(el=>el.classList.remove('active')); }
+
+    function stopCurrentActivity(){
+      if(gameState.currentActivity==='woodcutting') stopWoodcutting();
+      else if(gameState.currentActivity==='fishing') stopFishing();
+      else if(gameState.currentActivity==='mining') stopMining();
+      else if(gameState.currentActivity==='combat') stopCombat();
+    }
+
+    // ---------- Woodcutting/Fishing/Mining ----------
+    function startWoodcutting(tree){
+      const a=activities.woodcutting[tree]; if(!a||gameState.skills.woodcutting.level<a.minLevel) return;
+      stopCurrentActivity(); gameState.currentActivity='woodcutting';
+      gameState.skills.woodcutting.active=true; gameState.skills.woodcutting.currentActivity=tree;
+      document.getElementById('woodcuttingProgress').style.display='block';
+      document.getElementById('currentTree').textContent=a.name;
+      setActiveActivity('woodcutting',tree);
+      startProgress(a,()=>{
+        addItem(a.item,1); addXp('woodcutting',a.xp); gameState.gold+=Math.floor(a.xp/2); updateStats();
+        if(gameState.skills.woodcutting.active) startWoodcutting(tree);
+      });
+    }
+    function stopWoodcutting(){
+      gameState.skills.woodcutting.active=false; gameState.currentActivity=null;
+      document.getElementById('woodcuttingProgress').style.display='none';
+      clearInterval(progressInterval);
+      document.getElementById('woodcuttingProgressFill').style.width='0%';
+      document.getElementById('woodcuttingProgressText').textContent='Ready';
+      clearActiveActivities();
+    }
+
+    function startFishing(fish){
+      const a=activities.fishing[fish]; if(!a||gameState.skills.fishing.level<a.minLevel) return;
+      stopCurrentActivity(); gameState.currentActivity='fishing';
+      gameState.skills.fishing.active=true; gameState.skills.fishing.currentActivity=fish;
+      document.getElementById('fishingProgress').style.display='block';
+      document.getElementById('currentFish').textContent=a.name;
+      setActiveActivity('fishing',fish);
+      startProgress(a,()=>{
+        addItem(a.item,1); addXp('fishing',a.xp); gameState.gold+=Math.floor(a.xp/3); updateStats();
+        if(gameState.skills.fishing.active) startFishing(fish);
+      });
+    }
+    function stopFishing(){
+      gameState.skills.fishing.active=false; gameState.currentActivity=null;
+      document.getElementById('fishingProgress').style.display='none';
+      clearInterval(progressInterval);
+      document.getElementById('fishingProgressFill').style.width='0%';
+      document.getElementById('fishingProgressText').textContent='Ready';
+      clearActiveActivities();
+    }
+
+    function startMining(ore){
+      const a=activities.mining[ore]; if(!a||gameState.skills.mining.level<a.minLevel) return;
+      stopCurrentActivity(); gameState.currentActivity='mining';
+      gameState.skills.mining.active=true; gameState.skills.mining.currentActivity=ore;
+      document.getElementById('miningProgress').style.display='block';
+      document.getElementById('currentOre').textContent=a.name;
+      setActiveActivity('mining',ore);
+      startProgress(a,()=>{
+        addItem(a.item,1); addXp('mining',a.xp); gameState.gold+=Math.floor(a.xp); updateStats();
+        if(gameState.skills.mining.active) startMining(ore);
+      });
+    }
+    function stopMining(){
+      gameState.skills.mining.active=false; gameState.currentActivity=null;
+      document.getElementById('miningProgress').style.display='none';
+      clearInterval(progressInterval);
+      document.getElementById('miningProgressFill').style.width='0%';
+      document.getElementById('miningProgressText').textContent='Ready';
+      clearActiveActivities();
+    }
+
+    // ---------- Combat ----------
+    function selectEnemy(type){
+      const e=gameState.enemies[type]; if(!e||gameState.skills.attack.level<e.minLevel) return;
+      stopCurrentActivity(); gameState.currentEnemy=type; e.health=e.maxHealth;
+      document.getElementById('enemyName').textContent=e.name;
+      document.getElementById('enemyAttack').textContent=e.attack;
+      document.getElementById('enemyDefense').textContent=e.defense;
+      setActiveActivity('combat',type); updateCombatDisplay();
+    }
+    function toggleCombat(){ if(gameState.combatActive) stopCombat(); else startCombat(); }
+    function startCombat(){ gameState.combatActive=true; gameState.currentActivity='combat';
+      const b=document.getElementById('combatBtn'); b.textContent='Stop Combat'; b.classList.add('stop');
+      clearInterval(combatInterval); combatInterval=setInterval(combatTick,1500);
+    }
+    function stopCombat(){ gameState.combatActive=false; gameState.currentActivity=null;
+      const b=document.getElementById('combatBtn'); b.textContent='Start Combat'; b.classList.remove('stop');
+      clearInterval(combatInterval); clearActiveActivities();
+    }
+    function combatTick(){
+      const enemy=gameState.enemies[gameState.currentEnemy];
+      const pd=Math.max(1,gameState.player.attack-enemy.defense+Math.floor(Math.random()*5)); enemy.health=Math.max(0,enemy.health-pd);
+      if(enemy.health<=0){
+        addXp('attack',enemy.xp); gameState.gold+=enemy.xp; updateStats();
+        enemy.health=enemy.maxHealth; gameState.player.health=Math.min(gameState.player.maxHealth,gameState.player.health+5);
+      }else{
+        const ed=Math.max(1,enemy.attack-gameState.player.defense+Math.floor(Math.random()*3));
+        gameState.player.health=Math.max(0,gameState.player.health-ed);
+        if(gameState.player.health<=0){ stopCombat(); gameState.player.health=gameState.player.maxHealth; alert('You were defeated! Health restored.'); }
+      }
+      updateCombatDisplay();
+    }
+    function updateCombatDisplay(){
+      const e=gameState.enemies[gameState.currentEnemy];
+      const pPct=(gameState.player.health/gameState.player.maxHealth)*100;
+      document.getElementById('playerHealthFill').style.width=pPct+'%';
+      document.getElementById('playerHealthText').textContent=`${gameState.player.health} / ${gameState.player.maxHealth}`;
+      const ePct=(e.health/e.maxHealth)*100;
+      document.getElementById('enemyHealthFill').style.width=ePct+'%';
+      document.getElementById('enemyHealthText').textContent=`${e.health} / ${e.maxHealth}`;
+    }
+
+    // ---------- Helpers ----------
+    function activityClick(skillType,key,minLevel){
+      const lvl = gameState.skills[skillType==='combat'?'attack':skillType].level;
+      if(lvl<minLevel) return;
+      if(skillType==='woodcutting') startWoodcutting(key);
+      else if(skillType==='fishing') startFishing(key);
+      else if(skillType==='mining') startMining(key);
+      else if(skillType==='combat') selectEnemy(key);
+    }
+    function addItem(item,amt){ if(!gameState.inventory[item]) gameState.inventory[item]=0; gameState.inventory[item]+=amt;
+      if(document.getElementById('inventory').classList.contains('active')) updateInventory();
+    }
+    function addXp(skill,amt){ gameState.skills[skill].xp += amt; updateSkillDisplay(skill); }
+
+    // ---------- Save / Load ----------
+    function saveGame(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(gameState)); }catch(e){} }
+    function loadGame(){
+      try{
+        const raw=localStorage.getItem(SAVE_KEY);
+        if(raw){ const data=JSON.parse(raw); gameState=Object.assign({},gameState,data); }
+      }catch(e){}
+      initGame();
+    }
+    setInterval(saveGame,15000);
+    window.addEventListener('beforeunload',saveGame);
+
+    // ---------- Init ----------
+    function initGame(){
+      updateSkillDisplay('woodcutting');
+      updateSkillDisplay('fishing');
+      updateSkillDisplay('mining');
+      updateSkillDisplay('attack');
+      updateStats(); updateUnlocks(); updateCombatDisplay(); updateInventory();
+    }
+
+    // Boot
+    loadGame();
+  </script>
+</body>
+</html>

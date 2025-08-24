@@ -5,8 +5,18 @@ export const calculateTotalLevel = (skills: GameData['skills']): number => {
 };
 
 export const getXpForLevel = (level: number): number => {
-  // Standard MMO XP curve: level^2.5 * 100
-  return Math.floor(Math.pow(level, 2.5) * 100);
+  // Idle game XP curve similar to Cookie Clicker/AdventureCapitalist: exponential but manageable
+  return Math.floor(level * level * 83);
+};
+
+export const getMasterySpeedMultiplier = (masteryLevel: number): number => {
+  // Speed multiplier: 1x at level 0, 2x at level 100, with increases every 25 levels
+  return 1 + Math.floor(masteryLevel / 25) * 0.25;
+};
+
+export const getMasteryXpForLevel = (level: number): number => {
+  // Mastery XP progression - slower than regular skills
+  return Math.floor(level * 150 + level * level * 10);
 };
 
 export const calculateXpToNextLevel = (level: number, currentXp: number): number => {

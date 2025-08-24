@@ -38,7 +38,6 @@ export interface GameData {
   equipment: EquipmentData;
   achievements: Record<string, boolean>;
   combat: CombatData;
-  prestige: PrestigeData;
   stats: StatsData;
   settings: SettingsData;
 }
@@ -76,19 +75,12 @@ export interface CombatData {
   combatStartTime: number | null;
 }
 
-export interface PrestigeData {
-  level: number;
-  points: number;
-  totalResets: number;
-  bonuses: Record<string, number>;
-}
 
 export interface StatsData {
   totalPlayTime: number;
   itemsGathered: Record<string, number>;
   enemiesDefeated: Record<string, number>;
   achievementPoints: number;
-  prestigePoints: number;
 }
 
 export interface SettingsData {

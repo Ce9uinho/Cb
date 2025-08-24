@@ -22,16 +22,31 @@ export default function SkillTab({ skillName, gameData, updateGameData }: SkillT
     const activity = activities.find(a => a.id === activityId);
     if (!activity || skill.level < activity.levelRequired) return;
 
+    // Stop all other skills (only one can be active at a time)
+    const updatedSkills = { ...gameData.skills };
+    Object.keys(updatedSkills).forEach(otherSkillName => {
+      if (otherSkillName !== skillName) {
+        updatedSkills[otherSkillName as keyof typeof updatedSkills].currentActivity = null;
+        updatedSkills[otherSkillName as keyof typeof updatedSkills].activityStartTime = null;
+        updatedSkills[otherSkillName as keyof typeof updatedSkills].activityDuration = 0;
+      }
+    });
+
+    // Calculate speed bonus from mastery
+    const masteryLevel = skill.mastery[activityId] || 0;
+    const speedMultiplier = 1 + Math.floor(masteryLevel / 25) * 0.25;
+    const adjustedDuration = Math.floor(activity.time / speedMultiplier);
+
     const updatedSkill = {
       ...skill,
       currentActivity: activityId,
       activityStartTime: Date.now(),
-      activityDuration: activity.time,
+      activityDuration: adjustedDuration,
     };
 
     updateGameData({
       skills: {
-        ...gameData.skills,
+        ...updatedSkills,
         [skillName]: updatedSkill,
       },
     });
@@ -107,13 +122,14 @@ export default function SkillTab({ skillName, gameData, updateGameData }: SkillT
       </div>
 
       {currentActivity && (
-        <div className="progress-section bg-black bg-opacity-20 rounded-lg p-4 mb-6">
-          <h3 className="text-xl mb-3">
-            Currently: <span className="text-game-warning">{currentActivity.name}</span>
+        <div className="progress-section bg-blue-900 bg-opacity-30 border border-blue-500 rounded-lg p-4 mb-6 animate-pulse">
+          <h3 className="text-xl mb-3 flex justify-between items-center">
+            <span>Currently: <span className="text-blue-300">{currentActivity.name}</span></span>
+            <span className="text-xs text-blue-300 animate-bounce">🔄 Training...</span>
           </h3>
           <div className="bg-black bg-opacity-30 rounded-lg h-6 overflow-hidden relative mb-4">
             <div 
-              className="bg-warning-gradient h-full transition-all duration-100" 
+              className="bg-gradient-to-r from-blue-500 to-cyan-400 h-full transition-all duration-500 animate-pulse" 
               style={{ width: "0%" }}
               data-testid={`progress-${skillName}-activity`}
             />
@@ -124,13 +140,21 @@ export default function SkillTab({ skillName, gameData, updateGameData }: SkillT
               <span>In Progress...</span>
             </div>
           </div>
-          <Button 
-            onClick={stopActivity}
-            className="bg-game-danger hover:bg-red-600 px-6 py-2 rounded-lg transition-colors"
-            data-testid={`button-stop-${skillName}`}
-          >
-            <i className="fas fa-stop mr-2"></i>Stop Activity
-          </Button>
+          <div className="flex justify-between items-center">
+            <Button 
+              onClick={stopActivity}
+              className="bg-red-600 hover:bg-red-700 px-6 py-2 rounded-lg transition-colors"
+              data-testid={`button-stop-${skillName}`}
+            >
+              <i className="fas fa-stop mr-2"></i>Stop Activity
+            </Button>
+            {skill.mastery[currentActivity.id] && (
+              <div className="text-sm text-yellow-400">
+                Mastery: {skill.mastery[currentActivity.id]}/100 
+                ({Math.floor(skill.mastery[currentActivity.id] / 25) * 25}% speed bonus)
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -144,12 +168,12 @@ export default function SkillTab({ skillName, gameData, updateGameData }: SkillT
               key={activity.id}
               onClick={() => !isLocked && !isActive && startActivity(activity.id)}
               className={`
-                activity rounded-lg p-4 border-2 cursor-pointer transition-all
+                activity rounded-lg p-4 border-2 cursor-pointer transition-all duration-300
                 ${isActive 
-                  ? "bg-white bg-opacity-20 border-game-success" 
+                  ? "bg-green-900 bg-opacity-30 border-green-500 animate-pulse" 
                   : isLocked 
                     ? "bg-white bg-opacity-5 border-transparent opacity-50 cursor-not-allowed"
-                    : "bg-white bg-opacity-10 hover:bg-opacity-20 border-transparent hover:border-white hover:border-opacity-30"
+                    : "bg-white bg-opacity-10 hover:bg-opacity-20 border-transparent hover:border-blue-500 hover:border-opacity-50"
                 }
               `}
               data-testid={`activity-${activity.id}`}
@@ -160,6 +184,11 @@ export default function SkillTab({ skillName, gameData, updateGameData }: SkillT
               </div>
               <div className="text-sm">
                 XP: {activity.xp} | Time: {activity.time / 1000}s
+                {skill.mastery[activity.id] && (
+                  <div className="text-yellow-400 text-xs mt-1">
+                    Mastery {skill.mastery[activity.id]}/100
+                  </div>
+                )}
               </div>
               {activity.item && (
                 <div className="text-xs opacity-80 mt-1">

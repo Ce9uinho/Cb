@@ -35,9 +35,9 @@ export default function StatsBar({ gameData }: StatsBarProps) {
           </div>
         </div>
         <div className="stat">
-          <div className="text-sm opacity-80">Prestige Points</div>
-          <div className="text-xl font-bold text-purple-400" data-testid="text-prestige-points">
-            {gameData.prestige.points}
+          <div className="text-sm opacity-80">Total Items</div>
+          <div className="text-xl font-bold text-purple-400" data-testid="text-total-items">
+            {Object.values(gameData.stats.itemsGathered).reduce((a, b) => a + b, 0)}
           </div>
         </div>
         <div className="stat">

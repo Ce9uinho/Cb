@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { GameData } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { getXpForLevel, getLevelFromXp, getSkillActivities } from "@/lib/game-logic";
+import { getXpForLevel, getLevelFromXp, getSkillActivities, getMasterySpeedMultiplier, getMasteryXpForLevel } from "@/lib/game-logic";
 import { items, achievements } from "@/lib/game-data";
 
 const createInitialGameData = (): GameData => ({
@@ -40,18 +40,11 @@ const createInitialGameData = (): GameData => ({
     combatActive: false,
     combatStartTime: null,
   },
-  prestige: {
-    level: 0,
-    points: 0,
-    totalResets: 0,
-    bonuses: {},
-  },
   stats: {
     totalPlayTime: 0,
     itemsGathered: {},
     enemiesDefeated: {},
     achievementPoints: 0,
-    prestigePoints: 0,
   },
   settings: {
     autoSave: true,
@@ -105,8 +98,8 @@ export function useGameState() {
 
   // Load saved game data
   useEffect(() => {
-    if (savedGameState) {
-      setGameData(savedGameState.gameData);
+    if (savedGameState && savedGameState.gameData) {
+      setGameData(savedGameState.gameData as GameData);
     }
   }, [savedGameState]);
 
@@ -135,8 +128,19 @@ export function useGameState() {
               
               if (activity) {
                 // Award XP
-                const prestigeBonus = 1 + (newData.prestige.points * 0.02);
-                const xpGain = Math.floor(activity.xp * prestigeBonus);
+                const masteryLevel = newData.skills[skillName as keyof typeof newData.skills].mastery[activity.id] || 0;
+                const masteryBonus = getMasterySpeedMultiplier(masteryLevel);
+                const xpGain = activity.xp;
+                
+                // Award mastery XP
+                const newMasteryXp = masteryLevel + 1;
+                if (newMasteryXp <= 100) {
+                  newData.skills[skillName as keyof typeof newData.skills].mastery[activity.id] = newMasteryXp;
+                }
+                
+                // Apply mastery speed bonus to next activity duration
+                const speedMultiplier = getMasterySpeedMultiplier(newMasteryXp);
+                const adjustedDuration = Math.floor(activity.time / speedMultiplier);
                 newData.skills[skillName as keyof typeof newData.skills].xp += xpGain;
                 
                 // Check for level up
@@ -153,8 +157,18 @@ export function useGameState() {
                 // Update stats
                 newData.stats.itemsGathered[skillName] = (newData.stats.itemsGathered[skillName] || 0) + 1;
 
-                // Restart activity
+                // Stop all other skill activities (only one skill active at a time)
+                Object.keys(newData.skills).forEach(otherSkillName => {
+                  if (otherSkillName !== skillName) {
+                    newData.skills[otherSkillName as keyof typeof newData.skills].currentActivity = null;
+                    newData.skills[otherSkillName as keyof typeof newData.skills].activityStartTime = null;
+                    newData.skills[otherSkillName as keyof typeof newData.skills].activityDuration = 0;
+                  }
+                });
+                
+                // Restart activity with adjusted duration
                 newData.skills[skillName as keyof typeof newData.skills].activityStartTime = now;
+                newData.skills[skillName as keyof typeof newData.skills].activityDuration = adjustedDuration;
                 hasChanges = true;
               }
             }

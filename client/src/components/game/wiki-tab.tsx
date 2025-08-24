@@ -140,6 +140,158 @@ export default function WikiTab() {
             </div>
           </div>
         );
+        
+      case "mastery":
+        return (
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold mb-6">⭐ Mastery System</h2>
+            
+            <div className="bg-white bg-opacity-10 rounded-lg p-4">
+              <h3 className="text-xl font-bold mb-3">How Mastery Works</h3>
+              <p className="mb-4">
+                Every time you complete an activity, you gain 1 mastery level for that specific activity. 
+                Mastery provides speed bonuses, making activities faster as you become more skilled.
+              </p>
+              
+              <div className="bg-black bg-opacity-20 rounded-lg p-4 mb-4">
+                <h4 className="font-bold mb-2 text-yellow-400">Mastery Benefits:</h4>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  <li><strong>Level 0-24:</strong> 1x speed (normal speed)</li>
+                  <li><strong>Level 25-49:</strong> 1.25x speed (25% faster)</li>
+                  <li><strong>Level 50-74:</strong> 1.5x speed (50% faster)</li>
+                  <li><strong>Level 75-99:</strong> 1.75x speed (75% faster)</li>
+                  <li><strong>Level 100:</strong> 2x speed (100% faster)</li>
+                </ul>
+              </div>
+              
+              <div className="bg-purple-900 bg-opacity-30 border border-purple-500 rounded-lg p-4">
+                <h4 className="font-bold mb-2 text-purple-300">⚡ Speed Progression</h4>
+                <p className="text-sm">
+                  At mastery level 100, you complete activities twice as fast! This makes 
+                  high-level content much more efficient and rewarding.
+                </p>
+              </div>
+            </div>
+            
+            <div className="bg-white bg-opacity-10 rounded-lg p-4">
+              <h3 className="text-xl font-bold mb-3">Training Strategy</h3>
+              <div className="space-y-3">
+                <div className="bg-blue-900 bg-opacity-30 border border-blue-500 rounded-lg p-3">
+                  <h4 className="font-bold text-blue-300 mb-2">Single-Skill Focus</h4>
+                  <p className="text-sm">
+                    You can only train one skill at a time. Choose wisely based on your current goals:
+                    equipment upgrades, combat preparation, or resource gathering.
+                  </p>
+                </div>
+                
+                <div className="bg-green-900 bg-opacity-30 border border-green-500 rounded-lg p-3">
+                  <h4 className="font-bold text-green-300 mb-2">Optimal Mastery Path</h4>
+                  <p className="text-sm">
+                    Focus on mastering lower-level activities first for consistent speed bonuses, 
+                    then progress to higher-level content for better XP and rewards.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+        
+      case "equipment":
+        return (
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold mb-6">🛡️ Equipment Guide</h2>
+            
+            <div className="bg-white bg-opacity-10 rounded-lg p-4">
+              <h3 className="text-xl font-bold mb-3">Equipment Types</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-bold text-red-400 mb-2">⚔️ Weapons</h4>
+                  <p className="text-sm mb-2">Increase your attack power for combat.</p>
+                  <div className="text-xs space-y-1">
+                    <div>Bronze Sword (+2 Attack)</div>
+                    <div>Iron Sword (+5 Attack)</div>
+                    <div>Mithril Sword (+10 Attack)</div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-bold text-blue-400 mb-2">🛡️ Armor & Shields</h4>
+                  <p className="text-sm mb-2">Provide defense against enemy attacks.</p>
+                  <div className="text-xs space-y-1">
+                    <div>Leather Armor (+1 Defense)</div>
+                    <div>Chain Mail (+3 Defense)</div>
+                    <div>Plate Armor (+6 Defense)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-white bg-opacity-10 rounded-lg p-4">
+              <h3 className="text-xl font-bold mb-3">Upgrade Path</h3>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span>Bronze Equipment</span>
+                  <span className="text-green-400">Level 1+ | Basic stats</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Iron Equipment</span>
+                  <span className="text-yellow-400">Level 20+ | Good stats</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Mithril Equipment</span>
+                  <span className="text-purple-400">Level 50+ | Great stats</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Adamant Equipment</span>
+                  <span className="text-red-400">Level 70+ | Elite stats</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+        
+      case "achievements":
+        return (
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold mb-6">🏆 Achievements</h2>
+            
+            <div className="bg-white bg-opacity-10 rounded-lg p-4">
+              <h3 className="text-xl font-bold mb-3">Achievement Categories</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-bold text-green-400 mb-2">💪 Skills</h4>
+                  <div className="text-sm space-y-1">
+                    <div>First Cut - Cut your first tree (50 pts)</div>
+                    <div>Lumberjack - Cut 100 trees (100 pts)</div>
+                    <div>Master - Reach level 99 in any skill (1000 pts)</div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-bold text-red-400 mb-2">⚔️ Combat</h4>
+                  <div className="text-sm space-y-1">
+                    <div>Warrior - Defeat 50 enemies (150 pts)</div>
+                    <div>Dragon Slayer - Defeat Ancient Dragon (500 pts)</div>
+                    <div>Survivor - Survive 100 encounters (100 pts)</div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-bold text-yellow-400 mb-2">💰 Progression</h4>
+                  <div className="text-sm space-y-1">
+                    <div>First Gold - Earn first gold coin (25 pts)</div>
+                    <div>Rich - Accumulate 10,000 gold (200 pts)</div>
+                    <div>Millionaire - Reach 1,000,000 gold (1000 pts)</div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-bold text-purple-400 mb-2">🌟 Special</h4>
+                  <div className="text-sm space-y-1">
+                    <div>Legendary - Reach total level 500 (500 pts)</div>
+                    <div>Completionist - Unlock all achievements (2000 pts)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
 
       default:
         return <div>Section not found</div>;

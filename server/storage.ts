@@ -22,7 +22,11 @@ export class MemStorage implements IStorage {
 
   async saveGameState(insertGameState: InsertGameState): Promise<GameState> {
     const id = randomUUID();
-    const gameState: GameState = { ...insertGameState, id };
+    const gameState: GameState = { 
+      ...insertGameState, 
+      id,
+      playTime: insertGameState.playTime || 0
+    };
     this.gameStates.set(id, gameState);
     return gameState;
   }

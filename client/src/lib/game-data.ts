@@ -503,7 +503,7 @@ export const achievements: Record<string, any> = {
     icon: '⚔️',
     category: 'combat',
     points: 150,
-    condition: (gameData: any) => Object.values(gameData.stats.enemiesDefeated).reduce((a: number, b: number) => a + b, 0) >= 50
+    condition: (gameData: any) => Object.values(gameData.stats.enemiesDefeated as Record<string, number>).reduce((a: number, b: number) => a + b, 0) >= 50
   },
   dragon_slayer: {
     name: 'Dragon Slayer',
@@ -639,7 +639,7 @@ export const achievements: Record<string, any> = {
     icon: '🛡️',
     category: 'combat',
     points: 100,
-    condition: (gameData: any) => Object.values(gameData.stats.enemiesDefeated).reduce((a: number, b: number) => a + b, 0) >= 100
+    condition: (gameData: any) => Object.values(gameData.stats.enemiesDefeated as Record<string, number>).reduce((a: number, b: number) => a + b, 0) >= 100
   },
   legendary: {
     name: 'Legendary',

@@ -9,12 +9,10 @@ import AchievementsTab from "@/components/game/achievements-tab";
 import EquipmentTab from "@/components/game/equipment-tab";
 import InventoryTab from "@/components/game/inventory-tab";
 import WikiTab from "@/components/game/wiki-tab";
-import PrestigeModal from "@/components/game/prestige-modal";
 import AchievementNotification from "@/components/game/achievement-notification";
 
 export default function Game() {
   const [activeTab, setActiveTab] = useState("woodcutting");
-  const [showPrestigeModal, setShowPrestigeModal] = useState(false);
   const { gameData, updateGameData, saveGame, loadGame } = useGameState();
 
   useEffect(() => {
@@ -59,7 +57,7 @@ export default function Game() {
         <GameHeader 
           onSave={saveGame}
           onLoad={loadGame}
-          onPrestige={() => setShowPrestigeModal(true)}
+          onPrestige={() => {}}
         />
         
         <StatsBar gameData={gameData} />
@@ -73,13 +71,6 @@ export default function Game() {
           {renderTabContent()}
         </div>
         
-        {showPrestigeModal && (
-          <PrestigeModal
-            gameData={gameData}
-            updateGameData={updateGameData}
-            onClose={() => setShowPrestigeModal(false)}
-          />
-        )}
         
         <AchievementNotification />
       </div>
